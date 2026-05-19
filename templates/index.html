@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>University Marks — RAG System</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #f0f2f5;
+      color: #1a1a2e;
+      min-height: 100vh;
+    }
+
+    /* ── Header ── */
+    header {
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+      color: white;
+      padding: 20px 32px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.3);
+    }
+    header .icon { font-size: 2rem; }
+    header h1 { font-size: 1.4rem; font-weight: 700; }
+    header p { font-size: 0.82rem; opacity: 0.7; margin-top: 2px; }
+    .badge {
+      margin-left: auto;
+      background: rgba(255,255,255,0.12);
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      border: 1px solid rgba(255,255,255,0.2);
+    }
+
+    /* ── Tabs ── */
+    .tabs {
+      display: flex;
+      background: white;
+      border-bottom: 2px solid #e8eaed;
+      padding: 0 32px;
+    }
+    .tab-btn {
+      padding: 14px 24px;
+      border: none;
+      background: none;
+      cursor: pointer;
+      font-size: 0.92rem;
+      font-weight: 500;
+      color: #777;
+      border-bottom: 3px solid transparent;
+      margin-bottom: -2px;
+      transition: all 0.2s;
+    }
+    .tab-btn.active { color: #0f3460; border-bottom-color: #0f3460; }
+    .tab-btn:hover:not(.active) { color: #333; }
+
+    /* ── Main Layout ── */
+    .container { max-width: 1100px; margin: 0 auto; padding: 28px 20px; }
+
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    /* ── Chat Tab ── */
+    .chat-layout { display: grid; grid-template-columns: 1fr 320px; gap: 20px; }
+
+    .chat-box {
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 1px 8px rgba(0,0,0,0.08);
+      display: flex;
+      flex-direction: column;
+      height: 560px;
+    }
+    .chat-box-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid #eee;
+      font-weight: 600;
+      font-size: 0.9rem;
+      color: #555;
+    }
+    .messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .msg {
+      max-width: 85%;
+      padding: 11px 16px;
+      border-radius: 14px;
+      font-size: 0.9rem;
+      line-height: 1.5;
+    }
+    .msg.user {
+      background: #0f3460;
+      color: white;
+      align-self: flex-end;
+      border-bottom-right-radius: 4px;
+    }
+    .msg.bot {
+      background: #f0f2f5;
+      color: #1a1a2e;
+      align-self: flex-start;
+      border-bottom-left-radius: 4px;
+    }
+    .msg.thinking {
+      background: #e8eaed;
+      color: #888;
+      font-style: italic;
+    }
+    .chat-input-area {
+      padding: 16px;
+      border-top: 1px solid #eee;
+      display: flex;
+      gap: 10px;
+    }
+    .chat-input-area input {
+      flex: 1;
+      padding: 10px 14px;
+      border: 1.5px solid #ddd;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .chat-input-area input:focus { border-color: #0f3460; }
+    .chat-input-area button {
+      padding: 10px 20px;
+      background: #0f3460;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .chat-input-area button:hover { background: #16213e; }
+    .chat-input-area button:disabled { background: #aaa; cursor: not-allowed; }
+
+    /* Sources panel */
+    .sources-panel {
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 1px 8px rgba(0,0,0,0.08);
+      height: 560px;
+      display: flex;
+      flex-direction: column;
+    }
+    .sources-panel-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid #eee;
+      font-weight: 600;
+      font-size: 0.9rem;
+      color: #555;
+    }
+    .sources-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .source-card {
+      background: #f7f9fc;
+      border: 1px solid #e3e8f0;
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 0.82rem;
+    }
+    .source-card .source-num {
+      font-weight: 700;
+      color: #0f3460;
+      margin-bottom: 5px;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .source-card .source-text { color: #444; line-height: 1.5; margin-bottom: 8px; }
+    .meta-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+    .meta-chip {
+      background: #e8f0fe;
+      color: #0f3460;
+      padding: 2px 8px;
+      border-radius: 10px;
+      font-size: 0.72rem;
+      font-weight: 500;
+    }
+    .empty-sources {
+      color: #aaa;
+      font-size: 0.85rem;
+      text-align: center;
+      margin-top: 40px;
+    }
+
+    /* Example queries */
+    .examples {
+      margin-top: 20px;
+      background: white;
+      border-radius: 12px;
+      padding: 18px 20px;
+      box-shadow: 0 1px 8px rgba(0,0,0,0.08);
+    }
+    .examples h3 { font-size: 0.85rem; color: #888; margin-bottom: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+    .example-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+    .pill {
+      background: #f0f2f5;
+      border: 1px solid #ddd;
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 0.82rem;
+      cursor: pointer;
+      transition: all 0.2s;
+      color: #333;
+    }
+    .pill:hover { background: #0f3460; color: white; border-color: #0f3460; }
+
+    /* ── Vector Store Tab ── */
+    .vs-header {
+      background: white;
+      border-radius: 12px;
+      padding: 20px 24px;
+      margin-bottom: 20px;
+      box-shadow: 0 1px 8px rgba(0,0,0,0.08);
+    }
+    .vs-header h2 { font-size: 1rem; font-weight: 700; color: #0f3460; margin-bottom: 6px; }
+    .vs-header p { font-size: 0.85rem; color: #666; line-height: 1.6; }
+
+    .vs-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    .stat-card {
+      background: white;
+      border-radius: 10px;
+      padding: 16px 20px;
+      box-shadow: 0 1px 8px rgba(0,0,0,0.08);
+      text-align: center;
+    }
+    .stat-card .stat-num { font-size: 2rem; font-weight: 700; color: #0f3460; }
+    .stat-card .stat-label { font-size: 0.78rem; color: #888; margin-top: 4px; text-transform: uppercase; letter-spacing: 0.5px; }
+
+    .vs-doc {
+      background: white;
+      border-radius: 10px;
+      padding: 18px 20px;
+      margin-bottom: 14px;
+      box-shadow: 0 1px 6px rgba(0,0,0,0.06);
+      border-left: 4px solid #0f3460;
+    }
+    .vs-doc-num {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #0f3460;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 6px;
+    }
+    .vs-doc-text {
+      font-size: 0.9rem;
+      color: #1a1a2e;
+      margin-bottom: 12px;
+      line-height: 1.5;
+    }
+    .vs-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .vs-meta .chip {
+      background: #eef2ff;
+      color: #3730a3;
+      padding: 3px 10px;
+      border-radius: 10px;
+      font-size: 0.75rem;
+      font-weight: 500;
+    }
+    .embedding-section { margin-top: 12px; }
+    .embedding-label {
+      font-size: 0.75rem;
+      color: #888;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 6px;
+    }
+    .embedding-bar-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+    .emb-dim-label { font-size: 0.7rem; color: #aaa; width: 36px; text-align: right; flex-shrink: 0; }
+    .emb-bar-wrap { flex: 1; height: 8px; background: #f0f2f5; border-radius: 4px; overflow: hidden; }
+    .emb-bar {
+      height: 100%;
+      border-radius: 4px;
+      transition: width 0.4s;
+    }
+    .emb-bar.pos { background: #0f3460; }
+    .emb-bar.neg { background: #e53e3e; }
+    .emb-val { font-size: 0.7rem; color: #888; width: 54px; flex-shrink: 0; }
+    .emb-more { font-size: 0.72rem; color: #aaa; margin-top: 4px; }
+
+    .load-btn {
+      display: block;
+      margin: 20px auto;
+      padding: 12px 32px;
+      background: #0f3460;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .load-btn:hover { background: #16213e; }
+    .load-btn:disabled { background: #aaa; cursor: not-allowed; }
+    #vs-loading { text-align: center; color: #888; padding: 20px; font-size: 0.9rem; display: none; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="icon">🎓</div>
+  <div>
+    <h1>University Marks — RAG System</h1>
+    <p>LangChain · ChromaDB · OpenAI · text-embedding-3-small</p>
+  </div>
+  <div class="badge">RAG Demo</div>
+</header>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="switchTab('chat')">💬 Chat</button>
+  <button class="tab-btn" onclick="switchTab('vectorstore')">🔬 Vector Store Explorer</button>
+</div>
+
+<!-- ═══════════════════ CHAT TAB ═══════════════════ -->
+<div id="tab-chat" class="tab-content active">
+  <div class="container">
+    <div class="chat-layout">
+      <!-- Chat box -->
+      <div>
+        <div class="chat-box">
+          <div class="chat-box-header">Ask about student marks</div>
+          <div class="messages" id="messages">
+            <div class="msg bot">
+              Hello! I can answer questions about student marks using RAG.
+              Try: <em>"What did Priya Sharma score in all subjects?"</em>
+            </div>
+          </div>
+          <div class="chat-input-area">
+            <input id="qInput" type="text" placeholder="e.g. Who got A+ in Mathematics?" onkeydown="if(event.key==='Enter') sendQuestion()" />
+            <button id="sendBtn" onclick="sendQuestion()">Send</button>
+          </div>
+        </div>
+
+        <!-- Example queries -->
+        <div class="examples">
+          <h3>Example queries</h3>
+          <div class="example-pills">
+            <span class="pill" onclick="prefill(this)">What did Rajesh score in Physics?</span>
+            <span class="pill" onclick="prefill(this)">Who got the highest marks in Mathematics?</span>
+            <span class="pill" onclick="prefill(this)">Show Neha Gupta's grades</span>
+            <span class="pill" onclick="prefill(this)">Which students failed Chemistry?</span>
+            <span class="pill" onclick="prefill(this)">Who scored above 90 in any subject?</span>
+            <span class="pill" onclick="prefill(this)">What is Vikram's grade in Physics?</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sources panel -->
+      <div class="sources-panel">
+        <div class="sources-panel-header">📄 Retrieved Context (RAG Sources)</div>
+        <div class="sources-list" id="sources">
+          <p class="empty-sources">Sources will appear here after you ask a question.<br><br>These are the documents pulled from the vector store to answer your query.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════ VECTOR STORE TAB ═══════════════════ -->
+<div id="tab-vectorstore" class="tab-content">
+  <div class="container">
+    <div class="vs-header">
+      <h2>🔬 Inside the Vector Store (ChromaDB)</h2>
+      <p>
+        RAG works by converting each document into a high-dimensional numeric vector (embedding) that captures its semantic meaning.
+        When you ask a question, your question is also embedded, and the <strong>k nearest vectors</strong> are retrieved as context for the LLM.
+        Below you can see every document stored in Chroma, its metadata, and the first 8 dimensions of its 1536-dim embedding.
+      </p>
+    </div>
+
+    <button class="load-btn" id="loadVsBtn" onclick="loadVectorStore()">Load Vector Store</button>
+    <div id="vs-loading">⏳ Fetching embeddings from ChromaDB…</div>
+
+    <div id="vs-stats" class="vs-stats" style="display:none"></div>
+    <div id="vs-docs"></div>
+  </div>
+</div>
+
+<script>
+  // ── Tab switching ──────────────────────────────────────────────────────
+  function switchTab(name) {
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll(".tab-content").forEach(c => c.classList.remove("active"));
+    document.getElementById("tab-" + name).classList.add("active");
+    event.target.classList.add("active");
+  }
+
+  // ── Chat ───────────────────────────────────────────────────────────────
+  function addMsg(text, role) {
+    const el = document.createElement("div");
+    el.className = "msg " + role;
+    el.textContent = text;
+    const messages = document.getElementById("messages");
+    messages.appendChild(el);
+    messages.scrollTop = messages.scrollHeight;
+    return el;
+  }
+
+  function prefill(el) {
+    document.getElementById("qInput").value = el.textContent;
+    document.getElementById("qInput").focus();
+  }
+
+  async function sendQuestion() {
+    const input = document.getElementById("qInput");
+    const q = input.value.trim();
+    if (!q) return;
+
+    const btn = document.getElementById("sendBtn");
+    btn.disabled = true;
+    input.disabled = true;
+
+    addMsg(q, "user");
+    input.value = "";
+
+    const thinking = addMsg("Thinking…", "bot thinking");
+
+    try {
+      const res = await fetch("/ask", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question: q }),
+      });
+      const data = await res.json();
+
+      thinking.remove();
+
+      if (data.error) {
+        addMsg("Error: " + data.error, "bot");
+      } else {
+        addMsg(data.answer, "bot");
+        renderSources(data.sources || []);
+      }
+    } catch (e) {
+      thinking.remove();
+      addMsg("Network error — is the server running?", "bot");
+    }
+
+    btn.disabled = false;
+    input.disabled = false;
+    input.focus();
+  }
+
+  function renderSources(sources) {
+    const panel = document.getElementById("sources");
+    if (!sources.length) {
+      panel.innerHTML = '<p class="empty-sources">No sources returned.</p>';
+      return;
+    }
+    panel.innerHTML = sources.map((s, i) => `
+      <div class="source-card">
+        <div class="source-num">Source ${i + 1}</div>
+        <div class="source-text">${s.content}</div>
+        <div class="meta-chips">
+          ${Object.entries(s.metadata).map(([k, v]) =>
+            `<span class="meta-chip">${k}: ${v}</span>`
+          ).join("")}
+        </div>
+      </div>
+    `).join("");
+  }
+
+  // ── Vector Store Explorer ───────────────────────────────────────────────
+  async function loadVectorStore() {
+    const btn = document.getElementById("loadVsBtn");
+    btn.disabled = true;
+    btn.textContent = "Loading…";
+    document.getElementById("vs-loading").style.display = "block";
+
+    try {
+      const res = await fetch("/vectorstore");
+      const data = await res.json();
+
+      document.getElementById("vs-loading").style.display = "none";
+      btn.style.display = "none";
+
+      // Stats
+      const statsEl = document.getElementById("vs-stats");
+      statsEl.style.display = "grid";
+      statsEl.innerHTML = `
+        <div class="stat-card"><div class="stat-num">${data.count}</div><div class="stat-label">Documents stored</div></div>
+        <div class="stat-card"><div class="stat-num">1536</div><div class="stat-label">Embedding dims</div></div>
+        <div class="stat-card"><div class="stat-num">text-embedding-3-small</div><div class="stat-label">Model used</div></div>
+      `;
+
+      // Documents
+      const docsEl = document.getElementById("vs-docs");
+      docsEl.innerHTML = data.documents.map((d, i) => renderVsDoc(d, i)).join("");
+
+    } catch (e) {
+      document.getElementById("vs-loading").textContent = "Failed to load — is the server running?";
+      btn.disabled = false;
+      btn.textContent = "Retry";
+    }
+  }
+
+  function renderEmbeddingBars(preview) {
+    const maxAbs = Math.max(...preview.map(Math.abs), 0.001);
+    return preview.map((v, i) => {
+      const pct = Math.abs(v) / maxAbs * 100;
+      const cls = v >= 0 ? "pos" : "neg";
+      return `
+        <div class="embedding-bar-row">
+          <span class="emb-dim-label">dim ${i}</span>
+          <div class="emb-bar-wrap">
+            <div class="emb-bar ${cls}" style="width:${pct.toFixed(1)}%"></div>
+          </div>
+          <span class="emb-val">${v.toFixed(5)}</span>
+        </div>`;
+    }).join("");
+  }
+
+  function renderVsDoc(d, i) {
+    const chips = Object.entries(d.metadata).map(([k, v]) =>
+      `<span class="chip">${k}: ${v}</span>`
+    ).join("");
+
+    return `
+      <div class="vs-doc">
+        <div class="vs-doc-num">Document ${i + 1}</div>
+        <div class="vs-doc-text">${d.document}</div>
+        <div class="vs-meta">${chips}</div>
+        <div class="embedding-section">
+          <div class="embedding-label">Embedding (first 8 of ${d.embedding_total_dims} dimensions)</div>
+          ${renderEmbeddingBars(d.embedding_preview)}
+          <div class="emb-more">… and ${d.embedding_total_dims - 8} more dimensions</div>
+        </div>
+      </div>`;
+  }
+</script>
+</body>
+</html>
